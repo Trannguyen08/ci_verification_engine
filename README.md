@@ -41,8 +41,15 @@ pnpm build
 pnpm dev:web
 ```
 
-### Infrastructure (PostgreSQL & Redis)
+### 1-Command Self-Host (PostgreSQL + Redis + API auto-migrate + Worker)
 ```bash
 cp .env.example .env
 docker compose up -d
+```
+
+### Onboard Another Repository in 1 Minute
+```bash
+# In your target repository:
+verigate init
+# Then add VERIGATE_API_URL (Variables) and VERIGATE_API_KEY (Secrets) on GitHub.
 ```

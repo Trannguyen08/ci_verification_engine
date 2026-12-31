@@ -1,0 +1,11 @@
+<?xml version="1.0" ?>
+<coverage version="7.6.0" line-rate="0.825" branch-rate="0.75" lines-covered="165" lines-valid="200">
+  <packages>
+    <package name="verigate_api">
+      <classes>
+        <class name="main.py" filename="src/verigate_api/main.py" line-rate="0.95" />
+        <class name="ingestion.py" filename="src/verigate_api/services/ingestion.py" line-rate="0.80" />
+      </classes>
+    </package>
+  </packages>
+</coverage>

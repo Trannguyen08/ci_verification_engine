@@ -1,12 +1,85 @@
 name: "VeriGate CI Action"
-description: "Composite GitHub Action skeleton for VeriGate CI Verification Engine"
+description: "Upload test/coverage reports and sync quarantined tests with VeriGate Control Plane"
 inputs:
   api-url:
     description: "VeriGate Control Plane API URL"
+    required: true
+  api-key:
+    description: "VeriGate repository API key"
+    required: true
+  report-format:
+    description: "Report format: junit_xml, pytest_json, playwright_json, coverage_xml"
+    required: true
+    default: "junit_xml"
+  report-path:
+    description: "Path or glob pattern to report file(s)"
+    required: true
+  framework:
+    description: "Test framework name (e.g. pytest, playwright, junit)"
     required: false
+    default: "junit"
+  job-name:
+    description: "CI job name override (defaults to GITHUB_JOB)"
+    required: false
+    default: ""
+  fail-open:
+    description: "Do not fail CI workflow if VeriGate API is unreachable"
+    required: false
+    default: "true"
+  version:
+    description: "VeriGate CLI release version (or 'source' to build from local cli/)"
+    required: false
+    default: "source"
+
 runs:
   using: "composite"
   steps:
-    - name: VeriGate placeholder
+    - name: Resolve verigate-cli binary
+      id: resolve
       shell: bash
-      run: echo "VeriGate Action base skeleton"
+      env:
+        VG_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        BIN_DIR="${RUNNER_TEMP}/verigate-bin"
+        mkdir -p "${BIN_DIR}"
+        EXT=""
+        if [[ "${RUNNER_OS}" == "Windows" ]]; then
+          EXT=".exe"
+        fi
+        BIN_PATH="${BIN_DIR}/verigate${EXT}"
+
+        if [[ "${VG_VERSION}" == "source" ]]; then
+          (cd "${GITHUB_ACTION_PATH}/../../../cli" && go build -o "${BIN_PATH}" ./cmd/verigate)
+        else
+          OS_NAME="$(echo "${RUNNER_OS}" | tr '[:upper:]' '[:lower:]')"
+          ARCH_NAME="${RUNNER_ARCH}"
+          case "${ARCH_NAME}" in
+            X64) ARCH_NAME="amd64" ;;
+            ARM64) ARCH_NAME="arm64" ;;
+          esac
+          URL="https://github.com/Trannguyen08/ci_verification_engine/releases/download/v${VG_VERSION}/verigate_${OS_NAME}_${ARCH_NAME}${EXT}"
+          curl -fsSL "${URL}" -o "${BIN_PATH}"
+          chmod +x "${BIN_PATH}"
+        fi
+
+        echo "bin=${BIN_PATH}" >> "${GITHUB_OUTPUT}"
+
+    - name: Ingest report to VeriGate
+      shell: bash
+      env:
+        VERIGATE_API_URL: ${{ inputs.api-url }}
+        VERIGATE_API_KEY: ${{ inputs.api-key }}
+        VERIGATE_FAIL_OPEN: ${{ inputs.fail-open }}
+      run: |
+        set -euo pipefail
+        ARGS=(
+          ingest
+          --format "${{ inputs.report-format }}"
+          --file "${{ inputs.report-path }}"
+          --framework "${{ inputs.framework }}"
+        )
+        if [[ -n "${{ inputs.job-name }}" ]]; then
+          ARGS+=(--job "${{ inputs.job-name }}")
+        fi
+        "${{ steps.resolve.outputs.bin }}" "${ARGS[@]}"

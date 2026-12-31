@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+  <testsuite name="pytest" tests="4" failures="1" errors="0" skipped="1" time="1.450">
+    <testcase classname="tests.auth.test_login" name="test_valid_login" file="tests/auth/test_login.py" time="0.250" />
+    <testcase classname="tests.auth.test_login" name="test_invalid_token" file="tests/auth/test_login.py" time="0.400">
+      <failure message="AssertionError: expected 401, got 500">Traceback (most recent call last):
+  File "tests/auth/test_login.py", line 42, in test_invalid_token
+    assert resp.status_code == 401
+AssertionError: expected 401, got 500</failure>
+    </testcase>
+    <testcase classname="tests.auth.test_login" name="test_flaky_oauth" file="tests/auth/test_login.py" time="0.800">
+      <properties>
+        <property name="verigate_quarantined" value="true" />
+      </properties>
+      <skipped type="pytest.xfail" message="VeriGate quarantined" />
+    </testcase>
+    <testcase classname="tests.auth.test_login" name="test_skipped_legacy" file="tests/auth/test_login.py" time="0.000">
+      <skipped type="pytest.skip" message="not implemented" />
+    </testcase>
+  </testsuite>
+</testsuites>

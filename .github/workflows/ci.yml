@@ -87,6 +87,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Test Playwright reporter
+        run: pnpm --filter @verigate/playwright-reporter test
+
   docker-compose:
     name: Validate Docker Compose
     runs-on: ubuntu-latest
