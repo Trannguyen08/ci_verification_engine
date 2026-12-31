@@ -13,8 +13,14 @@ class Settings(BaseSettings):
     verigate_env: str = "development"
     verigate_api_host: str = "0.0.0.0"
     verigate_api_port: int = 8000
-    database_url: str = "postgresql+asyncpg://verigate:verigate_dev_password@localhost:5432/verigate"
+    verigate_admin_token: str = "dev-admin-token"
+    database_url: str = (
+        "postgresql+asyncpg://verigate:verigate_dev_password@localhost:5432/verigate"
+    )
     redis_url: str = "redis://localhost:6379/0"
+    redis_analyze_queue: str = "verigate:queue:analyze_run"
+    max_ingest_bytes: int = 25 * 1024 * 1024
+    max_stacktrace_bytes: int = 16 * 1024
 
 
 settings = Settings()

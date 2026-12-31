@@ -1,0 +1,42 @@
+{
+  "suites": [
+    {
+      "title": "checkout.spec.ts",
+      "file": "e2e/checkout.spec.ts",
+      "suites": [
+        {
+          "title": "Checkout Flow",
+          "file": "e2e/checkout.spec.ts",
+          "specs": [
+            {
+              "title": "completes payment",
+              "file": "e2e/checkout.spec.ts",
+              "tests": [
+                {
+                  "projectName": "chromium",
+                  "annotations": [],
+                  "results": [
+                    {
+                      "retry": 0,
+                      "status": "timedOut",
+                      "duration": 30000,
+                      "error": {
+                        "message": "Test timeout of 30000ms exceeded.",
+                        "stack": "Error: Test timeout of 30000ms exceeded.\n    at e2e/checkout.spec.ts:12:5"
+                      }
+                    },
+                    {
+                      "retry": 1,
+                      "status": "passed",
+                      "duration": 1850
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "created": 1735600000.0,
+  "duration": 0.65,
+  "tests": [
+    {
+      "nodeid": "tests/api/test_users.py::test_create_user",
+      "outcome": "passed",
+      "setup": { "duration": 0.01 },
+      "call": { "duration": 0.14 },
+      "teardown": { "duration": 0.005 }
+    },
+    {
+      "nodeid": "tests/api/test_users.py::test_duplicate_email",
+      "outcome": "failed",
+      "setup": { "duration": 0.01 },
+      "call": {
+        "duration": 0.22,
+        "longrepr": "assert status == 409\nAssertionError: expected 409"
+      },
+      "teardown": { "duration": 0.005 }
+    },
+    {
+      "nodeid": "tests/api/test_users.py::test_quarantined_case",
+      "outcome": "xfailed",
+      "metadata": { "verigate_quarantined": true },
+      "call": { "duration": 0.05 }
+    }
+  ]
+}
