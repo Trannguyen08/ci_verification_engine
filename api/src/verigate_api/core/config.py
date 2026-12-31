@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     redis_analyze_queue: str = "verigate:queue:analyze_run"
     max_ingest_bytes: int = 25 * 1024 * 1024
     max_stacktrace_bytes: int = 16 * 1024
+    github_token: str | None = None
+    github_api_base_url: str = "https://api.github.com"
 
 
 settings = Settings()

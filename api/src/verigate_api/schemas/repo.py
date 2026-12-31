@@ -48,6 +48,28 @@ class RepoCreatedResponse(BaseModel):
     plaintext_key: str
 
 
+class QuarantineRuleCreate(BaseModel):
+    test_case_id: uuid.UUID
+    action: str = Field(default="xfail", pattern="^(xfail|skip)$")
+    reason: str = Field(default="manual", min_length=1, max_length=64)
+    ttl_days: int | None = Field(default=14, ge=1, le=365)
+    issue_url: str | None = Field(default=None, max_length=512)
+
+
+class QuarantineRuleResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    repo_id: uuid.UUID
+    test_case_id: uuid.UUID
+    status: str
+    reason: str
+    action: str
+    issue_url: str | None = None
+    expires_at: datetime | None = None
+    created_at: datetime
+
+
 class QuarantineRuleItem(BaseModel):
     test_uid: str
     action: str

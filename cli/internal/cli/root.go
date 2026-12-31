@@ -28,6 +28,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	case "version", "--version", "-v":
 		fmt.Fprintf(stdout, "verigate %s\n", Version)
 		return 0
+	case "init":
+		return runInit(args[1:], stdout, stderr)
 	case "health":
 		return runHealth(args[1:], stdout, stderr)
 	case "ingest":
@@ -48,6 +50,7 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "  verigate <command> [flags]")
 	fmt.Fprintln(w, "")
 	fmt.Fprintln(w, "Available Commands:")
+	fmt.Fprintln(w, "  init        Generate .github/workflows/verigate.yml for the current repo")
 	fmt.Fprintln(w, "  ingest      Upload test or coverage reports to VeriGate Control Plane")
 	fmt.Fprintln(w, "  quarantine  Manage/sync quarantined tests (subcommand: sync)")
 	fmt.Fprintln(w, "  health      Check connectivity and API key against Control Plane")
