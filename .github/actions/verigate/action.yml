@@ -1,0 +1,12 @@
+name: "VeriGate CI Action"
+description: "Composite GitHub Action skeleton for VeriGate CI Verification Engine"
+inputs:
+  api-url:
+    description: "VeriGate Control Plane API URL"
+    required: false
+runs:
+  using: "composite"
+  steps:
+    - name: VeriGate placeholder
+      shell: bash
+      run: echo "VeriGate Action base skeleton"

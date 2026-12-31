@@ -1,0 +1,15 @@
+# VeriGate Documentation
+
+Thư mục tài liệu kỹ thuật và kế hoạch triển khai cho **VeriGate — CI Verification, Test Impact & Flaky Control Engine**.
+
+## Mục lục
+
+- [Kế hoạch tổng thể dự án (Master Plan)](../PLAN_CI_VERIFICATION_ENGINE.md)
+- [Kiến trúc hệ thống & Stack kỹ thuật](./architecture.md)
+- [Kế hoạch Giai đoạn 1 — P0: MVP Chạy Được Thật & Dogfood Ngay](./phase-1/README.md)
+  - [P0.1 — Thiết kế Schema & Core Control Plane](./phase-1/p0.1-schema-and-control-plane.md)
+  - [P0.2 — Chuẩn hóa Ingestion API](./phase-1/p0.2-ingestion-api.md)
+  - [P0.3 — `verigate-cli` (Go v0.1) & GitHub Action](./phase-1/p0.3-cli-and-github-action.md)
+  - [P0.4 — Flaky Detection Engine (Thống kê & Drain3)](./phase-1/p0.4-flaky-detection-engine.md)
+  - [P0.5 — Quarantine Mechanism & Test Runner Plugins](./phase-1/p0.5-quarantine-and-plugins.md)
+  - [P0.6 — GitHub PR Commenter](./phase-1/p0.6-github-pr-commenter.md)
