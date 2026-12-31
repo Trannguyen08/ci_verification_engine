@@ -91,3 +91,17 @@ def test_quarantine_matches_junit_dotted_uid(pytester: pytest.Pytester) -> None:
     result = pytester.runpytest("--verigate-quarantine-file", str(quarantine_file))
     assert result.ret == 0
     result.assert_outcomes(xfailed=1)
+
+
+def test_dynamic_coverage_map_generation(pytester: pytest.Pytester) -> None:
+    pytester.makepyfile(
+        app_math="def double(x):\n    return x * 2\n",
+        test_math="from app_math import double\ndef test_double():\n    assert double(3) == 6\n",
+    )
+    cov_out = Path(pytester.path) / ".verigate-coverage-map.json"
+    result = pytester.runpytest("--verigate-coverage-map-out", str(cov_out))
+    assert result.ret == 0
+    assert cov_out.is_file()
+    payload = json.loads(cov_out.read_text(encoding="utf-8"))
+    items = {item["test_uid"]: item["source_files"] for item in payload["items"]}
+    assert "app_math.py" in items["test_math.py::test_double"]

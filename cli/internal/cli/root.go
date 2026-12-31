@@ -30,6 +30,10 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	case "init":
 		return runInit(args[1:], stdout, stderr)
+	case "plan":
+		return runPlan(args[1:], stdout, stderr)
+	case "coverage-upload":
+		return runCoverageUpload(args[1:], stdout, stderr)
 	case "health":
 		return runHealth(args[1:], stdout, stderr)
 	case "ingest":
@@ -50,8 +54,10 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "  verigate <command> [flags]")
 	fmt.Fprintln(w, "")
 	fmt.Fprintln(w, "Available Commands:")
-	fmt.Fprintln(w, "  init        Generate .github/workflows/verigate.yml for the current repo")
-	fmt.Fprintln(w, "  ingest      Upload test or coverage reports to VeriGate Control Plane")
+	fmt.Fprintln(w, "  init             Generate .github/workflows/verigate.yml for the current repo")
+	fmt.Fprintln(w, "  plan             Select impacted tests from git diff (Test Impact Analysis)")
+	fmt.Fprintln(w, "  coverage-upload  Upload per-test dynamic coverage map JSON")
+	fmt.Fprintln(w, "  ingest           Upload test or coverage reports to VeriGate Control Plane")
 	fmt.Fprintln(w, "  quarantine  Manage/sync quarantined tests (subcommand: sync)")
 	fmt.Fprintln(w, "  health      Check connectivity and API key against Control Plane")
 	fmt.Fprintln(w, "  version     Show the VeriGate CLI version")

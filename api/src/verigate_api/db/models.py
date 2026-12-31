@@ -93,6 +93,7 @@ class TestRun(Base):
     flaky_tests: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     quarantined_tests: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     duration_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    estimated_time_saved_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     coverage_summary: Mapped[dict | None] = mapped_column(JSONBType, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
@@ -204,3 +205,56 @@ class QuarantineRule(Base):
     )
 
     test_case: Mapped["TestCase"] = relationship(back_populates="quarantine_rules")
+
+
+class TestFileEdge(Base):
+    __tablename__ = "test_file_edges"
+    __table_args__ = (
+        UniqueConstraint(
+            "repo_id",
+            "test_case_id",
+            "source_file",
+            "edge_source",
+            name="uq_test_file_edges_key",
+        ),
+        Index("ix_test_file_edges_repo_file", "repo_id", "source_file"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    repo_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("repositories.id", ondelete="CASCADE"), nullable=False
+    )
+    test_case_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("test_cases.id", ondelete="CASCADE"), nullable=False
+    )
+    source_file: Mapped[str] = mapped_column(String(512), nullable=False)
+    edge_source: Mapped[str] = mapped_column(String(32), nullable=False, default="dynamic_coverage")
+    weight: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
+    last_verified_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+
+    test_case: Mapped["TestCase"] = relationship()
+
+
+class FileDependency(Base):
+    __tablename__ = "file_dependencies"
+    __table_args__ = (
+        UniqueConstraint(
+            "repo_id",
+            "source_file",
+            "imported_file",
+            name="uq_file_dependencies_edge",
+        ),
+        Index("ix_file_dependencies_repo_imported", "repo_id", "imported_file"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    repo_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("repositories.id", ondelete="CASCADE"), nullable=False
+    )
+    source_file: Mapped[str] = mapped_column(String(512), nullable=False)
+    imported_file: Mapped[str] = mapped_column(String(512), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )

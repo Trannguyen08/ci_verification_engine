@@ -34,6 +34,28 @@ type IngestResponse struct {
 	IdempotentReplay bool   `json:"idempotent_replay"`
 }
 
+// PlanRequest mirrors POST /api/v1/plan.
+type PlanRequest struct {
+	BaseBranch        string   `json:"base_branch"`
+	HeadBranch        string   `json:"head_branch"`
+	CommitSHA         string   `json:"commit_sha"`
+	ChangedFiles      []string `json:"changed_files"`
+	Framework         string   `json:"framework,omitempty"`
+	RequireFullOnMain bool     `json:"require_full_on_main"`
+	MaxDepth          int      `json:"max_depth,omitempty"`
+}
+
+// PlanResponse mirrors the Control Plane POST /api/v1/plan response.
+type PlanResponse struct {
+	Mode                 string   `json:"mode"`
+	Reason               string   `json:"reason"`
+	SelectedTests        []string `json:"selected_tests"`
+	ExcludedQuarantined  []string `json:"excluded_quarantined"`
+	TotalKnownTests      int      `json:"total_known_tests"`
+	EstimatedTimeSavedMs int      `json:"estimated_time_saved_ms"`
+	EstimatedSavingsPct  float64  `json:"estimated_savings_pct"`
+}
+
 // Client communicates with the VeriGate Control Plane API.
 type Client struct {
 	BaseURL      string
@@ -176,6 +198,69 @@ func (c *Client) FetchQuarantine(ctx context.Context) ([]byte, error) {
 		return nil, fmt.Errorf("quarantine sync failed (%d): %s", resp.StatusCode, strings.TrimSpace(string(body)))
 	}
 	return body, nil
+}
+
+// Plan queries POST /api/v1/plan for smart test selection (P1.3).
+func (c *Client) Plan(ctx context.Context, reqBody PlanRequest) (*PlanResponse, error) {
+	payload, err := json.Marshal(reqBody)
+	if err != nil {
+		return nil, fmt.Errorf("marshal plan request: %w", err)
+	}
+
+	resp, err := c.doWithRetry(ctx, func() (*http.Request, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.BaseURL+"/api/v1/plan", bytes.NewReader(payload))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Content-Type", "application/json")
+		if c.APIKey != "" {
+			req.Header.Set("Authorization", "Bearer "+c.APIKey)
+		}
+		return req, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 5<<20))
+	if err != nil {
+		return nil, fmt.Errorf("read plan response: %w", err)
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("plan failed (%d): %s", resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+
+	var out PlanResponse
+	if err := json.Unmarshal(body, &out); err != nil {
+		return nil, fmt.Errorf("decode plan response: %w", err)
+	}
+	return &out, nil
+}
+
+// UploadCoverageMap sends per-test coverage JSON to POST /api/v1/impact/coverage-map (P1.1).
+func (c *Client) UploadCoverageMap(ctx context.Context, rawJSON []byte) error {
+	resp, err := c.doWithRetry(ctx, func() (*http.Request, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.BaseURL+"/api/v1/impact/coverage-map", bytes.NewReader(rawJSON))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Content-Type", "application/json")
+		if c.APIKey != "" {
+			req.Header.Set("Authorization", "Bearer "+c.APIKey)
+		}
+		return req, nil
+	})
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+		return fmt.Errorf("coverage-map upload failed (%d): %s", resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+	return nil
 }
 
 func (c *Client) doWithRetry(ctx context.Context, buildReq func() (*http.Request, error)) (*http.Response, error) {
