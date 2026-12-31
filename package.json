@@ -1,0 +1,11 @@
+{
+  "name": "verigate-monorepo",
+  "private": true,
+  "scripts": {
+    "dev:web": "pnpm --filter @verigate/web dev",
+    "build:web": "pnpm --filter @verigate/web build",
+    "build:plugins": "pnpm --filter @verigate/playwright-reporter build",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck"
+  }
+}
