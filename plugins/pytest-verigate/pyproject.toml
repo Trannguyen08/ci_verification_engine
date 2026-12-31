@@ -1,0 +1,21 @@
+[project]
+name = "pytest-verigate"
+version = "0.1.0"
+description = "Pytest plugin adapter for VeriGate"
+requires-python = ">=3.11"
+dependencies = [
+    "pytest>=8.3.0,<9.0.0",
+]
+
+[project.entry-points.pytest11]
+verigate = "pytest_verigate.plugin"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pytest_verigate"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
