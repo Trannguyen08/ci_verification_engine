@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     max_stacktrace_bytes: int = 16 * 1024
     github_token: str | None = None
     github_api_base_url: str = "https://api.github.com"
+    verigate_cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
 
 settings = Settings()

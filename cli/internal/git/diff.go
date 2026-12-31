@@ -32,6 +32,15 @@ func ChangedFiles(repoDir, baseRef string) ([]string, error) {
 	return files, nil
 }
 
+// FileContentAtRef returns the file contents at a given git ref, or empty string if absent.
+func FileContentAtRef(repoDir, ref, relPath string) string {
+	out, err := runGit(repoDir, "show", fmt.Sprintf("%s:%s", ref, relPath))
+	if err != nil {
+		return ""
+	}
+	return out
+}
+
 func runGit(dir string, args ...string) (string, error) {
 	cmd := exec.Command("git", args...)
 	if dir != "" {

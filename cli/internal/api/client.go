@@ -56,6 +56,30 @@ type PlanResponse struct {
 	EstimatedSavingsPct  float64  `json:"estimated_savings_pct"`
 }
 
+// FileDiffInput represents base/head contents for a changed test file (P1.4).
+type FileDiffInput struct {
+	Path        string `json:"path"`
+	BaseContent string `json:"base_content"`
+	HeadContent string `json:"head_content"`
+}
+
+// PolicyViolation describes one Anti-Cheat policy violation.
+type PolicyViolation struct {
+	File        string `json:"file"`
+	Line        int    `json:"line"`
+	RuleID      string `json:"rule_id"`
+	Severity    string `json:"severity"`
+	Explanation string `json:"explanation"`
+}
+
+// PolicyCheckResponse mirrors POST /api/v1/policy/check.
+type PolicyCheckResponse struct {
+	Passed            bool              `json:"passed"`
+	VerificationScore int               `json:"verification_score"`
+	ScannedTestFiles  int               `json:"scanned_test_files"`
+	Violations        []PolicyViolation `json:"violations"`
+}
+
 // Client communicates with the VeriGate Control Plane API.
 type Client struct {
 	BaseURL      string
@@ -261,6 +285,44 @@ func (c *Client) UploadCoverageMap(ctx context.Context, rawJSON []byte) error {
 		return fmt.Errorf("coverage-map upload failed (%d): %s", resp.StatusCode, strings.TrimSpace(string(body)))
 	}
 	return nil
+}
+
+// CheckPolicy sends modified test file diffs to POST /api/v1/policy/check (P1.4).
+func (c *Client) CheckPolicy(ctx context.Context, files []FileDiffInput) (*PolicyCheckResponse, error) {
+	payload, err := json.Marshal(map[string]any{"files": files})
+	if err != nil {
+		return nil, fmt.Errorf("marshal policy request: %w", err)
+	}
+
+	resp, err := c.doWithRetry(ctx, func() (*http.Request, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.BaseURL+"/api/v1/policy/check", bytes.NewReader(payload))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Content-Type", "application/json")
+		if c.APIKey != "" {
+			req.Header.Set("Authorization", "Bearer "+c.APIKey)
+		}
+		return req, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 5<<20))
+	if err != nil {
+		return nil, fmt.Errorf("read policy response: %w", err)
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("policy check failed (%d): %s", resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+
+	var out PolicyCheckResponse
+	if err := json.Unmarshal(body, &out); err != nil {
+		return nil, fmt.Errorf("decode policy response: %w", err)
+	}
+	return &out, nil
 }
 
 func (c *Client) doWithRetry(ctx context.Context, buildReq func() (*http.Request, error)) (*http.Response, error) {
