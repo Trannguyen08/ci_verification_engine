@@ -83,6 +83,7 @@ def pytest_configure(config: pytest.Config) -> None:
     out = config.getoption("--verigate-coverage-map-out") or os.getenv("VERIGATE_COVERAGE_MAP_OUT")
     config._verigate_cov_out = Path(str(out)) if out else None  # type: ignore[attr-defined]
     config._verigate_cov_map = {}  # type: ignore[attr-defined]
+    config._verigate_path_cache = {}  # type: ignore[attr-defined]
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
@@ -112,6 +113,15 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
             )
 
 
+def _find_repo_root(start: Path) -> Path:
+    """Walk up to find git repository root so paths align with `git diff` in monorepos."""
+    cur = start.resolve()
+    for candidate in (cur, *cur.parents):
+        if (candidate / ".git").exists():
+            return candidate
+    return cur
+
+
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_call(item: pytest.Item) -> Any:
     """Lightweight call-level tracer recording project source files touched by each test."""
@@ -120,21 +130,30 @@ def pytest_runtest_call(item: pytest.Item) -> Any:
         yield
         return
 
-    root = Path(str(item.config.rootpath)).resolve()
+    root = _find_repo_root(Path(str(item.config.rootpath)))
+    path_cache: dict[str, str | None] = getattr(item.config, "_verigate_path_cache", {})
     touched: set[str] = set()
     prev_trace = sys.gettrace()
 
     def _trace(frame: FrameType, event: str, _arg: Any) -> Any:
         if event == "call":
             filename = frame.f_code.co_filename
-            if filename and not filename.startswith("<"):
-                try:
-                    resolved = Path(filename).resolve()
-                    rel = resolved.relative_to(root)
-                    if not (_IGNORED_DIR_PARTS & set(rel.parts)):
-                        touched.add(rel.as_posix())
-                except Exception:
-                    pass
+            if filename:
+                cached = path_cache.get(filename)
+                if cached is None and filename not in path_cache:
+                    if filename.startswith("<"):
+                        path_cache[filename] = None
+                    else:
+                        try:
+                            rel = Path(filename).resolve().relative_to(root)
+                            cached = (
+                                None if (_IGNORED_DIR_PARTS & set(rel.parts)) else rel.as_posix()
+                            )
+                        except Exception:
+                            cached = None
+                        path_cache[filename] = cached
+                if cached is not None:
+                    touched.add(cached)
         return None
 
     sys.settrace(_trace)
@@ -143,7 +162,14 @@ def pytest_runtest_call(item: pytest.Item) -> Any:
     finally:
         sys.settrace(prev_trace)
         cov_map: dict[str, list[str]] = getattr(item.config, "_verigate_cov_map", {})
-        cov_map[item.nodeid] = sorted(touched)
+        nodeid = item.nodeid
+        try:
+            rel_prefix = Path(str(item.config.rootpath)).resolve().relative_to(root).as_posix()
+            if rel_prefix and rel_prefix != "." and not nodeid.startswith(f"{rel_prefix}/"):
+                nodeid = f"{rel_prefix}/{nodeid}"
+        except Exception:
+            pass
+        cov_map[nodeid] = sorted(touched)
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:

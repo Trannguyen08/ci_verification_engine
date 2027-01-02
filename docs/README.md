@@ -19,3 +19,4 @@ Thư mục tài liệu kỹ thuật và kế hoạch triển khai cho **VeriGate
   - [P1.3 — `verigate plan` (Smart Test Selection)](./phase-2/p1.3-smart-test-selection.md)
   - [P1.4 — Anti-Cheat Diff Policy Gate](./phase-2/p1.4-anti-cheat-diff-policy-gate.md)
   - [P1.5 — Web Dashboard v1 (Tailwind CSS v4)](./phase-2/p1.5-web-dashboard-v1.md)
+- [Kế hoạch Giai đoạn 3 — P2: Sandbox Cô Lập & Verified Self-Healing](./phase-3/README.md)

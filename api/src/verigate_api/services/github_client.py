@@ -66,3 +66,31 @@ class GitHubClient:
             )
             post_resp.raise_for_status()
             return dict(post_resp.json())
+
+    async def create_draft_pr(
+        self,
+        repo_full_name: str,
+        title: str,
+        head: str,
+        base: str,
+        body: str,
+    ) -> dict[str, Any]:
+        """Open a Draft Pull Request containing a 3/3 sandbox-verified patch (P2.3)."""
+        async with httpx.AsyncClient(
+            base_url=self.api_base_url,
+            headers=self._headers(),
+            timeout=15.0,
+            transport=self.transport,
+        ) as client:
+            resp = await client.post(
+                f"/repos/{repo_full_name}/pulls",
+                json={
+                    "title": title,
+                    "head": head,
+                    "base": base,
+                    "body": body,
+                    "draft": True,
+                },
+            )
+            resp.raise_for_status()
+            return dict(resp.json())

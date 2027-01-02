@@ -52,12 +52,27 @@ def _extract_python_imports(source_text: str) -> list[tuple[int, str | None, lis
     return imports
 
 
+def _discover_python_prefixes(all_files: set[str]) -> list[str]:
+    """Discover flat, src/, and monorepo <pkg>/src/ prefixes automatically."""
+    prefixes: set[str] = {""}
+    for f in all_files:
+        if not f.endswith(".py"):
+            continue
+        if f.startswith("src/"):
+            prefixes.add("src/")
+        idx = f.find("/src/")
+        if idx != -1:
+            prefixes.add(f[: idx + 5])
+    return sorted(prefixes)
+
+
 def _resolve_python_import(
     source_rel: str,
     level: int,
     module: str | None,
     names: list[str],
     all_files: set[str],
+    prefixes: list[str],
 ) -> list[str]:
     """Resolve Python import statement to existing repo-relative file paths."""
     resolved: list[str] = []
@@ -78,13 +93,6 @@ def _resolve_python_import(
         candidates_mod_paths.append(mod_path)
         for name in names:
             candidates_mod_paths.append(f"{mod_path}/{name}")
-
-    # Support flat layout and src/ layout prefixes
-    prefixes = [""]
-    for f in all_files:
-        if f.startswith("src/"):
-            prefixes.append("src/")
-            break
 
     for mod_path in candidates_mod_paths:
         for prefix in prefixes:
@@ -145,6 +153,7 @@ def build_static_dependency_graph(repo_root: Path) -> list[tuple[str, str]]:
         if path.suffix == ".py" or path.suffix in _TS_EXTENSIONS:
             all_files.add(rel.as_posix())
 
+    py_prefixes = _discover_python_prefixes(all_files)
     edges: set[tuple[str, str]] = set()
     for rel_file in sorted(all_files):
         full_path = root / rel_file
@@ -155,7 +164,9 @@ def build_static_dependency_graph(repo_root: Path) -> list[tuple[str, str]]:
 
         if rel_file.endswith(".py"):
             for level, module, names in _extract_python_imports(text):
-                for target in _resolve_python_import(rel_file, level, module, names, all_files):
+                for target in _resolve_python_import(
+                    rel_file, level, module, names, all_files, py_prefixes
+                ):
                     edges.add((rel_file, target))
         else:
             for match in _TS_IMPORT_RE.finditer(text):

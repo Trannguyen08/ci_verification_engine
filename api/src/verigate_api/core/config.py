@@ -24,6 +24,15 @@ class Settings(BaseSettings):
     github_token: str | None = None
     github_api_base_url: str = "https://api.github.com"
     verigate_cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    llm_api_base_url: str | None = None
+    llm_api_key: str | None = None
+    llm_model: str = "gemini-2.5-flash"
+    llm_daily_token_limit: int = 200_000
+    llm_daily_cost_usd_limit: float = 5.0
+    sandbox_docker_image: str = "python:3.11-slim"
+    sandbox_timeout_seconds: int = 60
+    sandbox_memory_mb: int = 512
+    sandbox_cpus: float = 1.0
 
 
 settings = Settings()

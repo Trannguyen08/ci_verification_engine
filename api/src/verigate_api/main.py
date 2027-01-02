@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from verigate_api import __version__
 from verigate_api.api.routes.dashboard import router as dashboard_router
 from verigate_api.api.routes.flaky import router as flaky_router
+from verigate_api.api.routes.healing import router as healing_router
 from verigate_api.api.routes.health import router as health_router
 from verigate_api.api.routes.impact import router as impact_router
 from verigate_api.api.routes.ingest import router as ingest_router
@@ -51,6 +52,7 @@ def create_app() -> FastAPI:
     app.include_router(quarantine_router)
     app.include_router(impact_router)
     app.include_router(policy_router)
+    app.include_router(healing_router)
     app.include_router(ingest_router)
     return app
 

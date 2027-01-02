@@ -258,3 +258,74 @@ class FileDependency(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
+
+
+class LLMUsageLedger(Base):
+    __tablename__ = "llm_usage_ledger"
+    __table_args__ = (
+        UniqueConstraint(
+            "repo_id",
+            "usage_date",
+            "model_name",
+            name="uq_llm_usage_repo_day_model",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    repo_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("repositories.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    usage_date: Mapped[str] = mapped_column(String(10), nullable=False)
+    model_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    prompt_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    completion_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    estimated_cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    requests_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+
+
+class ErrorRCACache(Base):
+    __tablename__ = "error_rca_cache"
+    __table_args__ = (
+        UniqueConstraint("repo_id", "signature_hash", name="uq_error_rca_cache_repo_sig"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    repo_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("repositories.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    signature_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    classification: Mapped[str] = mapped_column(String(32), nullable=False)
+    rca_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    suggested_patch: Mapped[str | None] = mapped_column(Text, nullable=True)
+    verified_passes: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    draft_pr_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+
+
+class SelfHealingAttempt(Base):
+    __tablename__ = "self_healing_attempts"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    repo_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("repositories.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    test_run_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("test_runs.id", ondelete="SET NULL"), nullable=True
+    )
+    test_case_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("test_cases.id", ondelete="SET NULL"), nullable=True
+    )
+    classification: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(String(48), nullable=False)
+    sandbox_passes: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    anti_cheat_score: Mapped[int] = mapped_column(Integer, nullable=False, default=100)
+    draft_pr_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    evidence_markdown: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )

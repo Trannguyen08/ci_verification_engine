@@ -1,0 +1,9 @@
+FROM python:3.11-slim
+
+RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin sandboxuser \
+    && pip install --no-cache-dir pytest
+
+WORKDIR /workspace
+USER sandboxuser
+
+ENTRYPOINT ["pytest"]
